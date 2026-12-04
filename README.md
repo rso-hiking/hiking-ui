@@ -36,7 +36,25 @@ npm run build          # type-check (tsc) + production build into dist/
 npm run preview        # serve dist/ locally (http://localhost:4173), proxy included
 ```
 
+## Run with Docker
+
+Multi-stage `Dockerfile`: a `node` stage runs `npm ci && npm run build`, then an
+`nginx-unprivileged` stage (runs as uid 101, listens on **8080**) serves only `dist/`.
+`nginx.conf`:
+
+- `/api/catalog/` → `http://catalog:8000/` (**temporary**, until the gateway in Phase 3). `catalog`
+  must be resolvable when nginx starts, so run the image next to the catalog, e.g. in Compose.
+- `/assets/` (hashed file names) → cached by browsers for a year.
+- every other path → the file if it exists, otherwise `index.html` (client-side routes survive a refresh).
+
+```bash
+docker build -t hiking-ui:dev .
+# Normally started by Compose: cd ../hiking-platform/local && docker compose up --build
+# → http://localhost:5173
+```
+
 ## Configuration
 
 No runtime configuration yet: the UI calls the backend under relative paths (`/api/<service>/...`)
-on its own origin. Whoever serves the UI forwards them: the Vite proxy in dev, later nginx and the gateway.
+on its own origin. Whoever serves the UI forwards them: the Vite proxy in dev, nginx in the Docker
+image, later the gateway.

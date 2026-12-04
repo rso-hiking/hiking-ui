@@ -1,0 +1,23 @@
+# Files Docker must NOT send into the build (smaller/faster builds, no secrets in the image).
+
+# Installed by "npm ci" inside the image. The laptop's copy must not overwrite it: some
+# packages contain native programs built for the laptop's system (glibc), not for Alpine (musl).
+node_modules/
+
+# Build output: built fresh inside the image
+dist/
+
+# Local config and secrets
+.env
+.env.*
+
+# Git history and editor/OS files
+.git/
+.vscode/
+.idea/
+.DS_Store
+
+# Not needed to build the app
+Dockerfile
+.dockerignore
+README.md
