@@ -1,0 +1,86 @@
+/* Global styles: deliberately small; a real design comes in Phase 2. */
+
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2a1f;
+  background: #f6f7f4;
+}
+
+body {
+  margin: 0;
+}
+
+.app-header {
+  padding: 0.75rem 1.5rem;
+  background: #2f5d3a;
+}
+
+.app-header a {
+  color: white;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-main {
+  padding: 1.5rem;
+}
+
+/* List on the left, map on the right; stacked on narrow screens. */
+.trails-page {
+  display: grid;
+  grid-template-columns: minmax(18rem, 1fr) 2fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 800px) {
+  .trails-page {
+    grid-template-columns: 1fr;
+  }
+}
+
+.trails-page h2 {
+  margin-top: 0;
+}
+
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.trail-card {
+  padding: 0.75rem 1rem;
+  background: white;
+  border: 1px solid #dde3d8;
+  border-radius: 8px;
+}
+
+.trail-card h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.trail-card p {
+  margin: 0;
+}
+
+.trail-region {
+  color: #5c6b5c;
+  font-size: 0.9rem;
+}
+
+/* Leaflet needs a container with a real height, otherwise the map is 0 px tall. */
+.trail-map {
+  height: 70vh;
+  min-height: 400px;
+  border-radius: 8px;
+}
+
+.error {
+  color: #a32020;
+}
