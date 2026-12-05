@@ -1,0 +1,27 @@
+# Values for production on AKS, namespace "prod" (overrides values.yaml).
+# Used by the CI/CD pipeline (step 1.8), which also sets the image:
+#
+#   helm upgrade --install ui helm -f helm/values-prod.yaml -n prod \
+#     --set image.repository=<acr>.azurecr.io/hiking-ui --set image.tag=<commit SHA>
+
+# Two pods: one can be replaced or crash while the other keeps serving.
+replicaCount: 2
+
+image:
+  # repository and tag: set by CI with --set. A commit-SHA tag never changes: download once.
+  pullPolicy: IfNotPresent
+
+service:
+  # TEMPORARY (step 1.8, until the gateway in Phase 3): Azure creates a public IP and a load
+  # balancer rule for this Service, so the app is reachable at http://<EXTERNAL-IP>.
+  # Costs a little (a public IP is billed per hour) and student subscriptions allow only a few
+  # public IPs, so in Phase 3 this goes back to ClusterIP and only the gateway is public.
+  type: LoadBalancer
+
+# Measured on kind: nginx uses about 20 MB (it starts one worker per CPU of the node).
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 64Mi

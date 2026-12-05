@@ -1,0 +1,17 @@
+# Service: a stable name/IP in front of the nginx pods ("ui").
+# type ClusterIP: only inside the cluster. type LoadBalancer: additionally, the cloud (AKS)
+# creates a load balancer with a public IP that forwards to this Service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "ui.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "ui.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}   # port of the Service (and of the public IP)
+      targetPort: http                     # nginx's port 8080 in the pod

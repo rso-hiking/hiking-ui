@@ -43,7 +43,8 @@ Multi-stage `Dockerfile`: a `node` stage runs `npm ci && npm run build`, then an
 `nginx.conf`:
 
 - `/api/catalog/` → `http://catalog:8000/` (**temporary**, until the gateway in Phase 3). `catalog`
-  must be resolvable when nginx starts, so run the image next to the catalog, e.g. in Compose.
+  must be resolvable when nginx starts, so run the image next to the catalog (Compose, or the same
+  Kubernetes namespace). Otherwise nginx exits with `host not found in upstream "catalog"`.
 - `/assets/` (hashed file names) → cached by browsers for a year.
 - every other path → the file if it exists, otherwise `index.html` (client-side routes survive a refresh).
 
@@ -52,6 +53,72 @@ docker build -t hiking-ui:dev .
 # Normally started by Compose: cd ../hiking-platform/local && docker compose up --build
 # → http://localhost:8090   (npm run dev stays on 5173, so both can run at the same time)
 ```
+
+## Deploy to Kubernetes (Helm)
+
+The Helm chart is in `helm/`: one chart, with the environment differences in `values-dev.yaml`
+(local kind cluster) and `values-prod.yaml` (AKS).
+
+```
+helm/
+├── Chart.yaml              # chart name, chart version, app version
+├── values.yaml             # every value with its default and a comment
+├── values-dev.yaml         # kind: image from "kind load", ClusterIP Service
+├── values-prod.yaml        # AKS: 2 pods, resources, LoadBalancer Service (temporary)
+└── templates/
+    ├── _helpers.tpl        # shared labels
+    ├── deployment.yaml     # nginx pods (port 8080, probes on "/", non-root)
+    ├── service.yaml        # Service "ui", port 80 → 8080
+    └── NOTES.txt           # printed after install
+```
+
+### Local kind cluster
+
+Needs the kind cluster `rso` (see `hiking-platform/README.md` → Local Kubernetes) and the
+**catalog installed first in the same namespace** (`hiking-catalog/README.md` → Deploy to
+Kubernetes): nginx looks up the Service name `catalog` when it starts. (If the UI starts first, its
+pod restarts until the catalog's Service exists, then runs.)
+
+```bash
+docker build -t hiking-ui:dev .
+kind load docker-image hiking-ui:dev --name rso          # copy the image into the kind node
+
+helm lint helm -f helm/values-dev.yaml
+helm upgrade --install ui helm -f helm/values-dev.yaml -n dev --kube-context kind-rso
+
+kubectl --context kind-rso -n dev get pods -w            # ui-... 1/1 Running, then Ctrl+C
+kubectl --context kind-rso -n dev port-forward svc/ui 8090:80
+# http://localhost:8090  (the Compose UI uses 8090 too: run only one of them at a time)
+```
+
+Inside the cluster a request takes this path: browser → port-forward → Service `ui` → nginx pod →
+`/api/catalog/...` → Service `catalog` → catalog pod → PostgreSQL.
+
+After a code change: `docker build` + `kind load` again, then
+`kubectl --context kind-rso -n dev rollout restart deploy/ui` (the tag stays `dev`, so
+`helm upgrade` alone would not replace the pods).
+
+### Production (AKS)
+
+Deployed by the CI/CD pipeline (step 1.8) with `values-prod.yaml`; CI sets the image with
+`--set image.repository=<acr>.azurecr.io/hiking-ui --set image.tag=<commit SHA>`.
+Until the gateway (Phase 3), the Service is `type: LoadBalancer`: Azure gives it a public IP
+(`kubectl -n prod get svc ui` → `EXTERNAL-IP`). A public IP costs a little per hour, and Phase 3
+switches back to `ClusterIP`, leaving only the gateway public.
+
+### Chart values
+
+Empty cell = the default is used.
+
+| Value | Default | dev | prod | Description |
+|---|---|---|---|---|
+| `replicaCount` | `1` | `1` | `2` | Number of nginx pods. |
+| `image.repository` | `hiking-ui` | `hiking-ui` | set by CI | Image name without the tag. |
+| `image.tag` | `dev` | `dev` | set by CI | Image tag (prod: the git commit SHA). |
+| `image.pullPolicy` | `IfNotPresent` | `Never` | `IfNotPresent` | `Never`: the image must already be on the node (`kind load`). |
+| `service.type` | `ClusterIP` | `ClusterIP` | `LoadBalancer` | `LoadBalancer`: public IP from the cloud (temporary, until the gateway). |
+| `service.port` | `80` | | | Port of the Service; forwards to nginx's 8080. |
+| `resources` | `{}` | | requests `10m` CPU, `32Mi`; limit `64Mi` | CPU/memory of the nginx container (measured: about 20 MB). |
 
 ## Configuration
 

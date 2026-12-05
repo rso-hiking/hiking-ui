@@ -1,0 +1,44 @@
+# Deployment: keeps replicaCount nginx pods running and replaces them one by one on a new
+# image (rolling update). The pods hold no data, so any of them can serve any request.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "ui.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "ui.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ui.labels" . | nindent 8 }}
+    spec:
+      securityContext:
+        # Refuse to start as root. nginx-unprivileged runs as user 101 (a number in the image,
+        # so Kubernetes can check it).
+        runAsNonRoot: true
+      containers:
+        - name: ui
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            # nginx listens on 8080 (nginx.conf): without root it may not use ports below 1024.
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+          # Both probes ask nginx for the start page. They don't depend on the catalog: the UI
+          # itself is fine even if an API is down (the page then shows an error message).
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

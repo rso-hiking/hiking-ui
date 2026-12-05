@@ -1,0 +1,14 @@
+UI "{{ .Release.Name }}" deployed to namespace "{{ .Release.Namespace }}".
+
+Watch the pods start:
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }} -w
+{{- if eq .Values.service.type "LoadBalancer" }}
+
+Public IP (EXTERNAL-IP; "<pending>" for a minute or two):
+  kubectl -n {{ .Release.Namespace }} get svc {{ .Release.Name }}
+{{- else }}
+
+Open it from the laptop:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }} 8090:{{ .Values.service.port }}
+  http://localhost:8090
+{{- end }}

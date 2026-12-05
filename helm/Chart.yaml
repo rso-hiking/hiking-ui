@@ -1,0 +1,10 @@
+# Helm chart of the web UI: nginx serving the built React app (see Dockerfile, nginx.conf).
+# Same chart for every environment; values-dev.yaml (kind) and values-prod.yaml (AKS) differ.
+apiVersion: v2                 # chart format of Helm 3 and 4
+name: ui
+description: Web UI of the hiking planner (React app served by nginx).
+type: application
+# Version of the chart itself: raise it when the templates change.
+version: 0.1.0
+# Version of the app this chart deploys (informational). The image is chosen by image.tag.
+appVersion: "0.1.0"

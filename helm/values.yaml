@@ -1,0 +1,26 @@
+# Default values of the chart. Every value the templates use is listed here, with a comment.
+# values-dev.yaml / values-prod.yaml override only what is different in that environment;
+# --set on the command line overrides everything (e.g. CI: --set image.tag=<commit SHA>).
+
+# Number of pods running nginx.
+replicaCount: 1
+
+image:
+  # Image name without the tag. dev: the local image; prod: <acr>.azurecr.io/hiking-ui
+  repository: hiking-ui
+  # Image tag. dev: "dev"; prod: the git commit SHA, set by the CI pipeline.
+  tag: dev
+  # IfNotPresent = download only if the node doesn't have this name:tag yet;
+  # Never = the image must already be on the node (kind: "kind load").
+  pullPolicy: IfNotPresent
+
+service:
+  # ClusterIP    = reachable only inside the cluster (dev: kubectl port-forward).
+  # LoadBalancer = the cloud gives the Service its own public IP (prod, until the gateway).
+  type: ClusterIP
+  # Port of the Service. 80 = the normal HTTP port, so a public IP works without ":port".
+  # It forwards to nginx's port 8080 in the pod.
+  port: 80
+
+# CPU/memory for the nginx container. {} = no requests/limits (fine on a laptop).
+resources: {}

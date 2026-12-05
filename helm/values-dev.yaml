@@ -1,0 +1,18 @@
+# Values for the local kind cluster (overrides values.yaml).
+#
+#   helm upgrade --install ui ./helm -f helm/values-dev.yaml -n dev
+#
+# The image is built on the laptop and copied into kind with
+#   kind load docker-image hiking-ui:dev --name rso
+# Install the catalog first: nginx needs the Service "catalog" to exist when it starts.
+
+replicaCount: 1
+
+image:
+  repository: hiking-ui
+  tag: dev
+  # Never download: the image must come from "kind load" (clear "ErrImageNeverPull" if not).
+  pullPolicy: Never
+
+service:
+  type: ClusterIP

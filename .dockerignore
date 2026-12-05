@@ -17,7 +17,9 @@ dist/
 .idea/
 .DS_Store
 
-# Not needed to build the app
+# Not needed to build the app. helm/: otherwise every chart edit would change the "COPY . ."
+# layer and trigger a new npm build.
+helm/
 Dockerfile
 .dockerignore
 README.md
