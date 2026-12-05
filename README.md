@@ -22,7 +22,7 @@ Needs Node.js (LTS, e.g. via nvm) and the catalog API on http://localhost:8001
 
 ```bash
 npm install
-npm run dev            # http://localhost:5173
+npm run dev            # http://localhost:5173 (fixed: fails if the port is taken, see strictPort)
 ```
 
 The browser only talks to the Vite dev server. Vite's **proxy** (`vite.config.ts`) forwards
@@ -50,7 +50,7 @@ Multi-stage `Dockerfile`: a `node` stage runs `npm ci && npm run build`, then an
 ```bash
 docker build -t hiking-ui:dev .
 # Normally started by Compose: cd ../hiking-platform/local && docker compose up --build
-# → http://localhost:5173
+# → http://localhost:8090   (npm run dev stays on 5173, so both can run at the same time)
 ```
 
 ## Configuration

@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    // If 5173 is taken, stop with an error instead of quietly using 5174: the address must
+    // stay fixed (bookmarks, and later Keycloak only accepts known redirect URLs).
+    strictPort: true,
     // Dev proxy (only for `npm run dev`): the browser calls the Vite server (same origin,
     // so no CORS), and Vite forwards the request to the backend service:
     //   /api/catalog/trails  ->  http://localhost:8001/trails   (prefix removed)
