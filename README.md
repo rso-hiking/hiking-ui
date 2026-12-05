@@ -100,7 +100,7 @@ After a code change: `docker build` + `kind load` again, then
 
 ### Production (AKS)
 
-Deployed by the CI/CD pipeline (step 1.8) with `values-prod.yaml`; CI sets the image with
+Deployed by the CI/CD pipeline (see CI/CD below) with `values-prod.yaml`; CI sets the image with
 `--set image.repository=<acr>.azurecr.io/hiking-ui --set image.tag=<commit SHA>`.
 Until the gateway (Phase 3), the Service is `type: LoadBalancer`: Azure gives it a public IP
 (`kubectl -n prod get svc ui` → `EXTERNAL-IP`). A public IP costs a little per hour, and Phase 3
@@ -119,6 +119,37 @@ Empty cell = the default is used.
 | `service.type` | `ClusterIP` | `ClusterIP` | `LoadBalancer` | `LoadBalancer`: public IP from the cloud (temporary, until the gateway). |
 | `service.port` | `80` | | | Port of the Service; forwards to nginx's 8080. |
 | `resources` | `{}` | | requests `10m` CPU, `32Mi`; limit `64Mi` | CPU/memory of the nginx container (measured: about 20 MB). |
+
+## CI/CD
+
+GitHub Actions workflow: `.github/workflows/ci-cd.yml` (same shape as the catalog's).
+
+| Event | Jobs |
+|---|---|
+| pull request, push to `dev` | `test`: `npm ci`, `npm run lint`, `npm run build` (type-check + build), `helm lint` with dev and prod values |
+| push to `main` (a merged PR `dev` → `main`), or "Run workflow" on `main` | `test`, then `deploy-prod`: build the image, push it to ACR as `hiking-ui:<commit SHA>`, `helm upgrade --install ui` into namespace `prod` with `values-prod.yaml` |
+
+The pipeline logs in to Azure with **OIDC**, so no Azure password is stored in GitHub. The managed
+identity `hiking-ci` has a federated credential for this repo + the GitHub environment `prod`
+(which may only be used from `main`).
+
+| Name | Where | Type | Value |
+|---|---|---|---|
+| `AZURE_CLIENT_ID` | org | secret | client ID of the managed identity `hiking-ci` |
+| `AZURE_TENANT_ID` | org | secret | Azure tenant ID |
+| `AZURE_SUBSCRIPTION_ID` | org | secret | Azure subscription ID |
+| `ACR_NAME` | org | variable | `rsohikingacr` (images: `rsohikingacr.azurecr.io/hiking-ui:<sha>`) |
+| `AKS_RESOURCE_GROUP` | org | variable | `rso-rg` |
+| `AKS_CLUSTER_NAME` | org | variable | `rso-cluster` |
+
+Before the first UI deploy, the catalog must be deployed to `prod` (nginx needs the Service
+`catalog` when it starts), and the cluster must be running (`az aks start -g rso-rg -n rso-cluster`).
+
+```bash
+kubectl --context rso-cluster -n prod get svc ui          # EXTERNAL-IP → http://<EXTERNAL-IP>
+helm --kube-context rso-cluster -n prod history ui        # one revision per deploy
+helm --kube-context rso-cluster -n prod rollback ui <revision>   # quick rollback to an older image
+```
 
 ## Configuration
 
