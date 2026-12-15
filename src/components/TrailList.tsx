@@ -1,13 +1,14 @@
-import type { Difficulty, Trail } from '../types/trail'
+import { DIFFICULTY_LABELS } from '../labels'
+import type { Trail } from '../types/trail'
 
-// API values are English; the UI shows Slovenian labels.
-const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  easy: 'lahka',
-  moderate: 'srednje zahtevna',
-  hard: 'zahtevna',
+interface Props {
+  trails: Trail[]
+  // Optional wishlist support (from the profiles service). Without it, no star buttons.
+  wished?: Set<string>
+  onToggleWish?: (trailId: string) => void
 }
 
-export default function TrailList({ trails }: { trails: Trail[] }) {
+export default function TrailList({ trails, wished, onToggleWish }: Props) {
   if (trails.length === 0) {
     return <p>Ni najdenih poti.</p>
   }
@@ -15,15 +16,30 @@ export default function TrailList({ trails }: { trails: Trail[] }) {
   return (
     <ul className="trail-list">
       {/* key: lets React tell the items apart when the list changes */}
-      {trails.map((trail) => (
-        <li key={trail.id} className="trail-card">
-          <h3>{trail.name}</h3>
-          <p className="trail-region">{trail.region}</p>
-          <p>
-            {trail.lengthKm} km · {trail.ascentM} m vzpona · {DIFFICULTY_LABELS[trail.difficulty]}
-          </p>
-        </li>
-      ))}
+      {trails.map((trail) => {
+        const isWished = wished?.has(trail.id) ?? false
+        return (
+          <li key={trail.id} className="trail-card">
+            <div className="trail-card-head">
+              <h3>{trail.name}</h3>
+              {onToggleWish && (
+                <button
+                  className={`wish-button${isWished ? ' wished' : ''}`}
+                  title={isWished ? 'Odstrani z želenih poti' : 'Dodaj med želene poti'}
+                  aria-pressed={isWished}
+                  onClick={() => onToggleWish(trail.id)}
+                >
+                  {isWished ? '★' : '☆'}
+                </button>
+              )}
+            </div>
+            <p className="trail-region">{trail.region}</p>
+            <p>
+              {trail.lengthKm} km · {trail.ascentM} m vzpona · {DIFFICULTY_LABELS[trail.difficulty]}
+            </p>
+          </li>
+        )
+      })}
     </ul>
   )
 }

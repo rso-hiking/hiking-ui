@@ -1,20 +1,34 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router'
+import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router'
+import { CurrentUserProvider, UserPicker } from './auth/UserProvider'
+import ProfilePage from './pages/ProfilePage'
 import TrailsPage from './pages/TrailsPage'
 
 // Layout (header) + routes. React Router picks the page by the URL in the browser,
 // without asking the server for a new HTML page (client-side routing).
 export default function App() {
   return (
-    <BrowserRouter>
-      <header className="app-header">
-        <Link to="/">Pohodniški načrtovalec</Link>
-      </header>
-      <main className="app-main">
-        <Routes>
-          <Route path="/" element={<TrailsPage />} />
-          <Route path="*" element={<p>Ta stran ne obstaja.</p>} />
-        </Routes>
-      </main>
-    </BrowserRouter>
+    <CurrentUserProvider>
+      <BrowserRouter>
+        <header className="app-header">
+          <Link to="/" className="app-title">
+            Pohodniški načrtovalec
+          </Link>
+          <nav className="app-nav">
+            <NavLink to="/" end>
+              Poti
+            </NavLink>
+            <NavLink to="/profil">Moj profil</NavLink>
+          </nav>
+          <UserPicker />
+        </header>
+        <main className="app-main">
+          <Routes>
+            <Route path="/" element={<TrailsPage />} />
+            <Route path="/profil" element={<ProfilePage />} />
+            <Route path="*" element={<p>Ta stran ne obstaja.</p>} />
+          </Routes>
+        </main>
+      </BrowserRouter>
+    </CurrentUserProvider>
   )
 }
