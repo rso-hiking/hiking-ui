@@ -7,13 +7,43 @@ OpenStreetMap tiles). UI texts are in Slovenian.
 
 ```
 src/
-├── main.tsx              # entry point: renders <App /> into index.html
-├── App.tsx               # layout (header) + routes
-├── pages/TrailsPage.tsx  # loads the trails, shows list + map, loading/error states
-├── components/           # TrailList, TrailMap
-├── api/catalog.ts        # calls to the catalog service (/api/catalog/...)
-└── types/trail.ts        # TypeScript types matching the catalog API's JSON
+├── main.tsx                   # entry point: renders <App /> into index.html
+├── App.tsx                    # layout (header) + routes
+├── pages/
+│   ├── TrailsPage.tsx         # search filters + trail list + map
+│   ├── TrailDetailPage.tsx    # one trail: facts, track on the map, wishlist star, GeoJSON download
+│   └── ProfilePage.tsx        # my profile, wishlist, completed hikes
+├── components/
+│   ├── TrailFilterForm.tsx    # the search form (controlled: the page owns its state)
+│   ├── TrailList.tsx          # trail cards (name links to the detail page)
+│   ├── TrailMap.tsx           # all trails as pins; click = pick the "near a point" centre
+│   └── TrackMap.tsx           # one trail's track as a line
+├── api/
+│   ├── http.ts                # getJson() + ApiError (the services' {code, message} errors)
+│   ├── catalog.ts             # calls to the catalog service (/api/catalog/...)
+│   └── profiles.ts            # calls to the profiles service (/api/profiles/...)
+├── trailFilters.ts            # search filters <-> URL query parameters
+├── map.ts                     # shared map settings: marker icon, OSM tiles
+├── labels.ts                  # Slovenian labels and formatting
+├── auth/                      # demo user picker (temporary, until Keycloak in Phase 3)
+└── types/                     # TypeScript types matching the services' JSON
 ```
+
+## Pages
+
+| URL | Page | Calls |
+|---|---|---|
+| `/` | Trails: filters, list, map | `GET /api/catalog/trails?<filters>`, `GET /api/profiles/me/wishlist` |
+| `/poti/<trail id>` | Trail detail | `GET /api/catalog/trails/{id}`, `GET /api/profiles/me/wishlist` |
+| `/profil` | My profile | profiles service, catalog (trail names) |
+
+**Search filters live in the page's URL**, e.g. `/?difficulty=hard&maxLengthKm=10`, with the same
+parameter names as the catalog's `GET /trails` (region, difficulty, maxLengthKm, maxAscentM,
+maxDurationMin, lat + lon + radiusKm). So a refresh, the Back button (also from a trail's detail
+page) and a shared link all keep the search. The form only changes the URL when you press
+**Išči**; the page then searches again. For "near a point", click the map (radius 30 km by
+default). The region dropdown lists the regions of all trails (one extra `GET /trails` without
+filters, because the catalog has no regions endpoint).
 
 ## Shortcuts (Makefile)
 
@@ -28,8 +58,9 @@ make docker-build  # docker build -t hiking-ui:dev .
 
 ## Run locally
 
-Needs Node.js (LTS, e.g. via nvm) and the catalog API on http://localhost:8001
-(e.g. `docker compose up` in `hiking-platform/local`, or `uv run uvicorn ...` in `hiking-catalog`).
+Needs Node.js (LTS, e.g. via nvm), the catalog API on http://localhost:8001 and the profiles API
+on http://localhost:8002 (e.g. `docker compose up` in `hiking-platform/local`). Without profiles the
+trail pages still work, only the wishlist stars stay empty.
 
 ```bash
 npm install
