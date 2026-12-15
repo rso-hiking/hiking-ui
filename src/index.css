@@ -14,13 +14,42 @@ body {
 .app-header {
   padding: 0.75rem 1.5rem;
   background: #2f5d3a;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  flex-wrap: wrap;
 }
 
 .app-header a {
   color: white;
+  text-decoration: none;
+}
+
+.app-title {
   font-size: 1.25rem;
   font-weight: 600;
-  text-decoration: none;
+}
+
+.app-nav {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.app-nav a {
+  opacity: 0.8;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+}
+
+.app-nav a.active {
+  opacity: 1;
+  border-bottom-color: white;
+}
+
+.user-picker {
+  margin-left: auto;
+  font-size: 0.9rem;
 }
 
 .app-main {
@@ -83,4 +112,163 @@ body {
 
 .error {
   color: #a32020;
+}
+
+/* ---- wishlist star on trail cards ---- */
+.trail-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.wish-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: #8a958a;
+  padding: 0;
+}
+
+.wish-button.wished {
+  color: #d49a00;
+}
+
+/* ---- profile page ---- */
+.profile-page {
+  display: grid;
+  grid-template-columns: minmax(18rem, 1fr) 2fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 800px) {
+  .profile-page {
+    grid-template-columns: 1fr;
+  }
+}
+
+.profile-page > .error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.panel {
+  background: white;
+  border: 1px solid #dde3d8;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+}
+
+.panel h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+.panel h2:not(:first-child) {
+  margin-top: 1.5rem;
+}
+
+.form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.form label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  color: #3d4a3d;
+}
+
+.form input,
+.form select {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #c8d0c3;
+  border-radius: 6px;
+}
+
+.form-inline {
+  grid-template-columns: 2fr 1fr auto 2fr auto;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.form-inline .inline-label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.form-inline .inline-label input {
+  width: 5rem;
+}
+
+@media (max-width: 1100px) {
+  .form-inline {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.form button[type='submit'] {
+  background: #2f5d3a;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 0.45rem 0.9rem;
+}
+
+.form button[type='submit']:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  color: #a32020;
+  font-size: 0.85rem;
+  padding: 0;
+}
+
+.simple-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.simple-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid #eef1ec;
+}
+
+.simple-list li:last-child {
+  border-bottom: none;
+}
+
+.hint {
+  color: #5c6b5c;
+  font-size: 0.9rem;
+}
+
+.ok {
+  color: #2f7d3a;
+  font-size: 0.9rem;
 }
