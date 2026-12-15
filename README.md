@@ -11,20 +11,22 @@ src/
 ├── App.tsx                    # layout (header) + routes
 ├── pages/
 │   ├── TrailsPage.tsx         # search filters + trail list + map
-│   ├── TrailDetailPage.tsx    # one trail: facts, track on the map, wishlist star, GeoJSON download
+│   ├── TrailDetailPage.tsx    # one trail: facts, track on the map, wishlist star, GeoJSON download, weather
 │   └── ProfilePage.tsx        # my profile, wishlist, completed hikes
 ├── components/
 │   ├── TrailFilterForm.tsx    # the search form (controlled: the page owns its state)
 │   ├── TrailList.tsx          # trail cards (name links to the detail page)
 │   ├── TrailMap.tsx           # all trails as pins; click = pick the "near a point" centre
-│   └── TrackMap.tsx           # one trail's track as a line
+│   ├── TrackMap.tsx           # one trail's track as a line
+│   └── WeatherPanel.tsx       # forecast at the trail's start for a picked day (its own errors)
 ├── api/
 │   ├── http.ts                # getJson() + ApiError (the services' {code, message} errors)
 │   ├── catalog.ts             # calls to the catalog service (/api/catalog/...)
-│   └── profiles.ts            # calls to the profiles service (/api/profiles/...)
+│   ├── profiles.ts            # calls to the profiles service (/api/profiles/...)
+│   └── weather.ts             # calls to the weather service (/api/weather/...)
 ├── trailFilters.ts            # search filters <-> URL query parameters
 ├── map.ts                     # shared map settings: marker icon, OSM tiles
-├── labels.ts                  # Slovenian labels and formatting
+├── labels.ts                  # Slovenian labels and formatting (difficulty, weather codes, numbers)
 ├── auth/                      # demo user picker (temporary, until Keycloak in Phase 3)
 └── types/                     # TypeScript types matching the services' JSON
 ```
@@ -34,7 +36,7 @@ src/
 | URL | Page | Calls |
 |---|---|---|
 | `/` | Trails: filters, list, map | `GET /api/catalog/trails?<filters>`, `GET /api/profiles/me/wishlist` |
-| `/poti/<trail id>` | Trail detail | `GET /api/catalog/trails/{id}`, `GET /api/profiles/me/wishlist` |
+| `/poti/<trail id>` | Trail detail | `GET /api/catalog/trails/{id}`, `GET /api/profiles/me/wishlist`, `GET /api/weather/forecast?lat=..&lon=..&date=..` |
 | `/profil` | My profile | profiles service, catalog (trail names) |
 
 **Search filters live in the page's URL**, e.g. `/?difficulty=hard&maxLengthKm=10`, with the same
@@ -44,6 +46,11 @@ page) and a shared link all keep the search. The form only changes the URL when 
 **Išči**; the page then searches again. For "near a point", click the map (radius 30 km by
 default). The region dropdown lists the regions of all trails (one extra `GET /trails` without
 filters, because the catalog has no regions endpoint).
+
+**Weather on the detail page:** the box "Vremenska napoved" shows the forecast at the trail's
+start point for the picked day (today by default). For days in the past or too far ahead the
+weather service answers `"available": false`, and the box says "Za ta dan napoved ni na voljo".
+The box loads and fails on its own: with the weather service down, only the box shows an error.
 
 ## Shortcuts (Makefile)
 
@@ -58,9 +65,10 @@ make docker-build  # docker build -t hiking-ui:dev .
 
 ## Run locally
 
-Needs Node.js (LTS, e.g. via nvm), the catalog API on http://localhost:8001 and the profiles API
-on http://localhost:8002 (e.g. `docker compose up` in `hiking-platform/local`). Without profiles the
-trail pages still work, only the wishlist stars stay empty.
+Needs Node.js (LTS, e.g. via nvm), the catalog API on http://localhost:8001, the profiles API
+on http://localhost:8002 and the weather API on http://localhost:8005 (e.g. `docker compose up` in
+`hiking-platform/local`). Without profiles the trail pages still work, only the wishlist stars stay
+empty; without weather only the weather box on the detail page shows an error.
 
 ```bash
 npm install
@@ -68,7 +76,8 @@ npm run dev            # http://localhost:5173 (fixed: fails if the port is take
 ```
 
 The browser only talks to the Vite dev server. Vite's **proxy** (`vite.config.ts`) forwards
-`/api/catalog/*` to `http://localhost:8001/*` (prefix removed), so there's no CORS problem.
+`/api/catalog/*` to `http://localhost:8001/*` (prefix removed), the same for `/api/profiles`
+(8002) and `/api/weather` (8005), so there's no CORS problem.
 
 ## Checks
 
@@ -84,9 +93,13 @@ Multi-stage `Dockerfile`: a `node` stage runs `npm ci && npm run build`, then an
 `nginx-unprivileged` stage (runs as uid 101, listens on **8080**) serves only `dist/`.
 `nginx.conf`:
 
-- `/api/catalog/` → `http://catalog:8000/` (**temporary**, until the gateway in Phase 3). `catalog`
-  must be resolvable when nginx starts, so run the image next to the catalog (Compose, or the same
-  Kubernetes namespace). Otherwise nginx exits with `host not found in upstream "catalog"`.
+- `/api/catalog/` → `http://catalog:8000/`, `/api/profiles/` → `http://profiles:8000/`,
+  `/api/weather/` → `http://weather:8000/` (**temporary**, until the gateway in Phase 3). All three
+  names must be resolvable when nginx starts, so run the image next to the services (Compose, or
+  the same Kubernetes namespace). Otherwise nginx exits with e.g.
+  `host not found in upstream "weather"`.
+- `proxy_connect_timeout 5s`: if a service doesn't accept the connection within 5 s (e.g. its
+  container is stopped), nginx answers 504 right away instead of after its default 60 s.
 - `/assets/` (hashed file names) → cached by browsers for a year.
 - every other path → the file if it exists, otherwise `index.html` (client-side routes survive a refresh).
 
@@ -116,10 +129,10 @@ helm/
 
 ### Local kind cluster
 
-Needs the kind cluster `rso` (see `hiking-platform/README.md` → Local Kubernetes) and the
-**catalog installed first in the same namespace** (`hiking-catalog/README.md` → Deploy to
-Kubernetes): nginx looks up the Service name `catalog` when it starts. (If the UI starts first, its
-pod restarts until the catalog's Service exists, then runs.)
+Needs the kind cluster `rso` (see `hiking-platform/README.md` → Local Kubernetes) and **catalog,
+profiles and weather installed first in the same namespace** (their READMEs → Deploy to
+Kubernetes; or `make kind-all` in `hiking-platform`): nginx looks up the Service names when it
+starts. (If the UI starts first, its pod restarts until all three Services exist, then runs.)
 
 ```bash
 docker build -t hiking-ui:dev .
@@ -134,7 +147,8 @@ kubectl --context kind-rso -n dev port-forward svc/ui 8090:80
 ```
 
 Inside the cluster a request takes this path: browser → port-forward → Service `ui` → nginx pod →
-`/api/catalog/...` → Service `catalog` → catalog pod → PostgreSQL.
+`/api/catalog/...` → Service `catalog` → catalog pod → PostgreSQL (`/api/weather/...` the same way
+to the weather pod, which asks Open-Meteo or answers from its cache).
 
 After a code change: `docker build` + `kind load` again, then
 `kubectl --context kind-rso -n dev rollout restart deploy/ui` (the tag stays `dev`, so
@@ -184,8 +198,8 @@ identity `hiking-ci` has a federated credential for this repo + the GitHub envir
 | `AKS_RESOURCE_GROUP` | org | variable | `rso-rg` |
 | `AKS_CLUSTER_NAME` | org | variable | `rso-cluster` |
 
-Before the first UI deploy, the catalog must be deployed to `prod` (nginx needs the Service
-`catalog` when it starts), and the cluster must be running (`az aks start -g rso-rg -n rso-cluster`).
+Before a UI deploy, catalog, profiles and weather must be deployed to `prod` (nginx needs their
+Services when it starts), and the cluster must be running (`az aks start -g rso-rg -n rso-cluster`).
 
 ```bash
 kubectl --context rso-cluster -n prod get svc ui          # EXTERNAL-IP → http://<EXTERNAL-IP>

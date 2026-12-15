@@ -5,6 +5,7 @@ import { ApiError } from '../api/http'
 import { fetchWishlist, setWished } from '../api/profiles'
 import { useCurrentUser } from '../auth/userContext'
 import TrackMap from '../components/TrackMap'
+import WeatherPanel from '../components/WeatherPanel'
 import { DIFFICULTY_LABELS, formatDuration } from '../labels'
 import type { TrailDetail } from '../types/trail'
 
@@ -95,33 +96,37 @@ function TrailDetailView({ trailId }: { trailId: string }) {
       {wishError && <p className="error">{wishError}</p>}
 
       <div className="trail-detail-body">
-        <section className="panel">
-          <dl className="trail-facts">
-            <dt>Zahtevnost</dt>
-            <dd>{DIFFICULTY_LABELS[trail.difficulty]}</dd>
-            <dt>Dolžina</dt>
-            <dd>{trail.lengthKm} km</dd>
-            <dt>Vzpon</dt>
-            <dd>{trail.ascentM} m</dd>
-            <dt>Spust</dt>
-            <dd>{trail.descentM} m</dd>
-            <dt>Čas hoje</dt>
-            <dd>
-              {formatDuration(trail.durationMin)}{' '}
-              <span className="hint">(v eno smer, brez postankov)</span>
-            </dd>
-            <dt>Izhodišče</dt>
-            <dd>
-              {trail.startPoint.lat.toFixed(4)}, {trail.startPoint.lon.toFixed(4)}
-            </dd>
-          </dl>
-          {/* `download`: the browser saves the file instead of showing it. It works because the
-              link is on our own origin (/api/catalog/...). */}
-          <a href={trailGeoJsonUrl(trail.id)} download={`${trail.name}.geojson`}>
-            Prenesi sled (GeoJSON)
-          </a>
-          <p className="hint">Datoteko lahko odprete npr. v geojson.io ali QGIS.</p>
-        </section>
+        {/* Left column: the facts, then the weather; the map on the right. */}
+        <div className="trail-detail-side">
+          <section className="panel">
+            <dl className="trail-facts">
+              <dt>Zahtevnost</dt>
+              <dd>{DIFFICULTY_LABELS[trail.difficulty]}</dd>
+              <dt>Dolžina</dt>
+              <dd>{trail.lengthKm} km</dd>
+              <dt>Vzpon</dt>
+              <dd>{trail.ascentM} m</dd>
+              <dt>Spust</dt>
+              <dd>{trail.descentM} m</dd>
+              <dt>Čas hoje</dt>
+              <dd>
+                {formatDuration(trail.durationMin)}{' '}
+                <span className="hint">(v eno smer, brez postankov)</span>
+              </dd>
+              <dt>Izhodišče</dt>
+              <dd>
+                {trail.startPoint.lat.toFixed(4)}, {trail.startPoint.lon.toFixed(4)}
+              </dd>
+            </dl>
+            {/* `download`: the browser saves the file instead of showing it. It works because the
+                link is on our own origin (/api/catalog/...). */}
+            <a href={trailGeoJsonUrl(trail.id)} download={`${trail.name}.geojson`}>
+              Prenesi sled (GeoJSON)
+            </a>
+            <p className="hint">Datoteko lahko odprete npr. v geojson.io ali QGIS.</p>
+          </section>
+          <WeatherPanel point={trail.startPoint} />
+        </div>
         <TrackMap track={trail.track} />
       </div>
     </div>
