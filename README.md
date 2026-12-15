@@ -15,6 +15,17 @@ src/
 └── types/trail.ts        # TypeScript types matching the catalog API's JSON
 ```
 
+## Shortcuts (Makefile)
+
+The commands in this README also exist as short `make` targets. `make help` lists them all, and
+`make -n <target>` prints the real commands without running them.
+
+```bash
+make dev           # npm run dev (http://localhost:5173)
+make check         # the same checks as CI: npm run lint, npm run build, helm lint (dev + prod)
+make docker-build  # docker build -t hiking-ui:dev .
+```
+
 ## Run locally
 
 Needs Node.js (LTS, e.g. via nvm) and the catalog API on http://localhost:8001
