@@ -1,4 +1,5 @@
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMapEvents } from 'react-leaflet'
+import { Link } from 'react-router'
 import { LINE_COLOR, markerIcon, OSM_ATTRIBUTION, OSM_TILE_URL, SLOVENIA_CENTER } from '../map'
 import type { GeoPoint, NearPoint, Trail } from '../types/trail'
 
@@ -34,6 +35,9 @@ export default function TrailMap({ trails, near, onPick }: Props) {
             <strong>{trail.name}</strong>
             <br />
             {trail.lengthKm} km, {trail.ascentM} m vzpona
+            <br />
+            {/* react-leaflet renders popup content with React, so a router Link works here */}
+            <Link to={`/poti/${trail.id}`}>Podrobnosti</Link>
           </Popup>
         </Marker>
       ))}

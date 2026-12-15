@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { DIFFICULTY_LABELS, formatDuration } from '../labels'
 import type { Trail } from '../types/trail'
 
@@ -21,7 +22,9 @@ export default function TrailList({ trails, wished, onToggleWish }: Props) {
         return (
           <li key={trail.id} className="trail-card">
             <div className="trail-card-head">
-              <h3>{trail.name}</h3>
+              <h3>
+                <Link to={`/poti/${trail.id}`}>{trail.name}</Link>
+              </h3>
               {onToggleWish && (
                 <button
                   className={`wish-button${isWished ? ' wished' : ''}`}

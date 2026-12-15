@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router'
 import { CurrentUserProvider, UserPicker } from './auth/UserProvider'
 import ProfilePage from './pages/ProfilePage'
+import TrailDetailPage from './pages/TrailDetailPage'
 import TrailsPage from './pages/TrailsPage'
 
 // Layout (header) + routes. React Router picks the page by the URL in the browser,
@@ -24,6 +25,8 @@ export default function App() {
         <main className="app-main">
           <Routes>
             <Route path="/" element={<TrailsPage />} />
+            {/* :trailId is a URL parameter: /poti/6f1c… → useParams() gives { trailId: "6f1c…" } */}
+            <Route path="/poti/:trailId" element={<TrailDetailPage />} />
             <Route path="/profil" element={<ProfilePage />} />
             <Route path="*" element={<p>Ta stran ne obstaja.</p>} />
           </Routes>
