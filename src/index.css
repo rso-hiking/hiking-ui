@@ -402,3 +402,35 @@ button {
   min-height: 400px;
   border-radius: 8px;
 }
+
+/* Left column of the detail page: facts panel, then the weather panel. */
+.trail-detail-side {
+  display: grid;
+  gap: 1rem;
+}
+
+/* ---- weather panel ---- */
+.weather-day {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: #3d4a3d;
+}
+
+.weather-day input {
+  font: inherit;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid #c8d0c3;
+  border-radius: 6px;
+}
+
+.weather-summary {
+  font-size: 1.1rem;
+  margin: 0.75rem 0;
+}
+
+.weather-icon {
+  font-size: 1.6rem;
+  vertical-align: middle;
+}
