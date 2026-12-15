@@ -1,36 +1,28 @@
-import { icon, type LatLngExpression } from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import markerIconUrl from 'leaflet/dist/images/marker-icon.png'
-import markerIcon2xUrl from 'leaflet/dist/images/marker-icon-2x.png'
-import markerShadowUrl from 'leaflet/dist/images/marker-shadow.png'
-import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet'
-import type { Trail } from '../types/trail'
+import { Circle, MapContainer, Marker, Popup, TileLayer, useMapEvents } from 'react-leaflet'
+import { LINE_COLOR, markerIcon, OSM_ATTRIBUTION, OSM_TILE_URL, SLOVENIA_CENTER } from '../map'
+import type { GeoPoint, NearPoint, Trail } from '../types/trail'
 
-// Leaflet finds its default marker images through a path in its CSS, which breaks once Vite
-// bundles and renames the files (markers would be invisible in the built app). So we import
-// the images ourselves (Vite gives us their final URLs) and build the icon explicitly.
-// The sizes are Leaflet's defaults for these images.
-const markerIcon = icon({
-  iconUrl: markerIconUrl,
-  iconRetinaUrl: markerIcon2xUrl,
-  shadowUrl: markerShadowUrl,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41], // the tip of the pin sits on the coordinate
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-})
+interface Props {
+  trails: Trail[]
+  /** The "near a point" search area, drawn as a circle. */
+  near?: NearPoint
+  /** Called with the clicked spot when the user clicks the map (clicks on markers don't count). */
+  onPick?: (point: GeoPoint) => void
+}
 
-// Roughly the middle of Slovenia; zoom 8 shows the whole country.
-const SLOVENIA_CENTER: LatLngExpression = [46.12, 14.82]
-
-export default function TrailMap({ trails }: { trails: Trail[] }) {
+export default function TrailMap({ trails, near, onPick }: Props) {
   return (
     <MapContainer center={SLOVENIA_CENTER} zoom={8} className="trail-map">
-      {/* OpenStreetMap tiles: free, but the credit line is required by their licence. */}
-      <TileLayer
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-      />
+      <TileLayer url={OSM_TILE_URL} attribution={OSM_ATTRIBUTION} />
+      {onPick && <ClickListener onPick={onPick} />}
+      {near && (
+        // Leaflet's radius is in metres.
+        <Circle
+          center={[near.lat, near.lon]}
+          radius={near.radiusKm * 1000}
+          pathOptions={{ color: LINE_COLOR }}
+        />
+      )}
       {trails.map((trail) => (
         // Leaflet wants [lat, lon]; the API gives named fields, so the order can't get mixed up.
         <Marker
@@ -47,4 +39,16 @@ export default function TrailMap({ trails }: { trails: Trail[] }) {
       ))}
     </MapContainer>
   )
+}
+
+/** Listens for clicks on the map. react-leaflet's hooks only work inside <MapContainer>, so
+ * this is a tiny component that renders nothing and only registers the listener. */
+function ClickListener({ onPick }: { onPick: (point: GeoPoint) => void }) {
+  useMapEvents({
+    click(event) {
+      // Leaflet calls longitude "lng"; our API and types call it "lon".
+      onPick({ lat: event.latlng.lat, lon: event.latlng.lng })
+    },
+  })
+  return null
 }

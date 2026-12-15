@@ -1,4 +1,4 @@
-import { DIFFICULTY_LABELS } from '../labels'
+import { DIFFICULTY_LABELS, formatDuration } from '../labels'
 import type { Trail } from '../types/trail'
 
 interface Props {
@@ -10,7 +10,7 @@ interface Props {
 
 export default function TrailList({ trails, wished, onToggleWish }: Props) {
   if (trails.length === 0) {
-    return <p>Ni najdenih poti.</p>
+    return <p>Nobena pot ne ustreza iskanju.</p>
   }
 
   return (
@@ -35,7 +35,8 @@ export default function TrailList({ trails, wished, onToggleWish }: Props) {
             </div>
             <p className="trail-region">{trail.region}</p>
             <p>
-              {trail.lengthKm} km · {trail.ascentM} m vzpona · {DIFFICULTY_LABELS[trail.difficulty]}
+              {trail.lengthKm} km · {trail.ascentM} m vzpona · {formatDuration(trail.durationMin)} ·{' '}
+              {DIFFICULTY_LABELS[trail.difficulty]}
             </p>
           </li>
         )
