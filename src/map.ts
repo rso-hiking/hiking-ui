@@ -29,5 +29,5 @@ export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 export const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
-// Colour of our own lines on the map (search circle, track): the header's green.
-export const LINE_COLOR = '#2f5d3a'
+// Colour of our own lines on the map (search circle, track): light blue, easy to see on OSM tiles.
+export const LINE_COLOR = '#3399ff'
